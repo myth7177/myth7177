@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<!-- 2026-11-21 rev.9 — 카운트다운을 [지금 신청하기] 버튼 오른쪽에 같은 높이(52px)로 나란히 둠. 숫자·단위 한 줄, "특강 시작까지"는 상자 왼쪽. 휴대폰처럼 좁은 화면에서는 버튼 아래 줄로 내려감 -->
+<!-- 2026-11-21 rev.8 — 사진 위의 파일 이름 글씨(main_hero.jpg, teacher.jpg) 지움. 사진이 없으면 이름 없는 회색 박스만 보임 -->
+<!-- 2026-11-21 rev.7 — ① 첫 화면 위쪽 빈 공간 줄임 (휴대폰 48→20px, 컴퓨터 72→32px) -->
+<!-- 2026-11-21 rev.6 — 고정 배경 사진 추가 (bg.jpg = 호서대 본관 정면 사진). 스크롤해도 배경은 그대로, 검정 구역(①②⑤⑦⑨)만 반투명해져 배경이 비침. 흰 구역(③④⑥⑧)은 그대로 흰색 -->
+<!-- 2026-11-21 rev.5 — ① 첫 화면 [지금 신청하기] 버튼 옆에 카운트다운 추가 (특강 시작 2026-12-12 14:00 한국 시간까지 일·시간·분·초가 1초마다 줄어듦, 시작 시간이 지나면 숨김) -->
+<!-- 2026-11-21 rev.4 — 미리보기에서 사진이 안 보이던 문제 고침 (미리보기용 사본에만 사진을 페이지 안에 직접 넣음. Cloudflare용 파일은 main_hero.jpg, teacher.jpg 파일을 그대로 불러옴) -->
+<!-- 2026-11-21 rev.3 — 미리보기에 실제 사진 함께 올림 (main_hero.jpg, teacher.jpg). 화면 코드는 rev.2와 같음 -->
+<!-- 2026-11-21 rev.2 — 디자인 시안 layout_03 레이아웃 적용 (검정·흰 구역 번갈아 배치, 주황 강조, 첫 화면 오른쪽에 main_hero.jpg 사진 자리 추가. 글 내용은 rev.1과 같음) -->
+<!-- 2026-11-21 rev.1 — 메인페이지 처음 만듦 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rev.9 AI 특강 신청 페이지 — 카운트다운 버튼 옆 같은 높이로</title>
+<style>
+/*
+ VOICE   : 힘 있고 자신감 있게. "퇴근이 빨라진다"를 크게 외침
+ IDEA    : 시안 layout_03 — 검은 밤 위의 주황 불빛, 굵은 큰 제목
+ PICTURE : 첫 화면 왼쪽 큰 주황 제목, 오른쪽 둥근 사진 카드
+ COLOUR  : 검정 #0a0a0a / 흰색 / 주황빨강 #ff4d24, 검정 구역엔 주황 빛 번짐
+ TYPE    : 기기 기본 한글 글꼴(외부 글꼴 안 씀), 제목 아주 굵게·자간 좁게
+ LAYOUT  : 휴대폰은 한 줄, 컴퓨터는 첫 화면 2칸·카드 3칸
+*/
+:root{
+  --black:#0a0a0a; --card-d:#161616; --line-d:#262626;
+  --white:#ffffff; --ink:#111111; --sub:#5f5f5f; --line:#e7e7e7;
+  --accent:#ff4d24; --accent-d:#e83d16; --sub-d:#a8a8a8;
+}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:72px}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--white);color:var(--ink);
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+  word-break:keep-all;overflow-x:clip}
+h1,h2,h3,p{margin:0}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto}
+.band{padding:72px 20px;position:relative;background:var(--white)}
+.dark{background:rgba(10,10,10,.76);color:#fff}
+
+/* 고정 배경 사진 (rev.6 추가): 화면 뒤에 붙어 있어서 스크롤해도 움직이지 않음. 아이폰에서도 고정됨 */
+body{background:var(--black)}
+.bg-fixed{position:fixed;inset:0;z-index:-1;background:#2a2a2a url("bg.jpg") center/cover no-repeat}
+.glow{overflow:hidden}
+.glow::before{content:"";position:absolute;left:-10%;right:-10%;top:-140px;height:280px;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(255,77,36,.45),rgba(255,77,36,0) 70%)}
+.glow>.wrap{position:relative}
+.sec-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:32px}
+.sec-title{font-size:clamp(28px,5.6vw,42px);line-height:1.18;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
+
+/* 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 28px;
+  border-radius:999px;background:var(--accent);color:#fff;font-weight:700;font-size:17px;text-decoration:none;transition:background .2s}
+.btn:hover{background:var(--accent-d)}
+.btn.light{background:#fff;color:var(--ink)}
+.btn.light:hover{background:#ececec}
+.btn:focus-visible{outline:3px solid #ffb19c;outline-offset:3px}
+.arrow{font-size:18px;line-height:1}
+
+/* 헤더 */
+.header{position:sticky;top:0;z-index:10;background:rgba(10,10,10,.94);backdrop-filter:blur(8px)}
+.header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px}
+.logo{color:#fff;font-weight:800;font-size:16px;white-space:nowrap}
+.header .btn{min-height:44px;padding:0 20px;font-size:15px}
+
+/* ① 첫 화면 */
+.hero{padding:20px 20px 72px}
+.hero-grid{display:grid;gap:36px;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#ddd;margin-bottom:20px}
+.badge::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--accent)}
+.hero h1{font-size:clamp(40px,9.5vw,68px);line-height:1.08;font-weight:900;letter-spacing:-.035em;color:var(--accent);text-wrap:balance}
+.hero .lead{font-size:clamp(18px,3.4vw,21px);color:#d9d9d9;margin-top:18px}
+.info{list-style:none;padding:0;margin:28px 0 32px;display:grid;gap:8px}
+.info li{font-size:16px;color:#eaeaea}
+.photo{background:#d6d6d6 center/cover no-repeat;border-radius:22px;display:flex;align-items:center;justify-content:center;
+  color:#666;font-size:15px;width:100%}
+.hero .photo{background-image:url("main_hero.jpg");aspect-ratio:4/3;border:1px solid #2a2a2a}
+
+/* ① 첫 화면 — 버튼 + 카운트다운 줄 (rev.5 추가) */
+.cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:18px 24px}
+/* rev.9: 카운트다운 높이를 버튼과 같은 52px로 맞추고, 제목은 상자 왼쪽에 둠 */
+.countdown{display:flex;align-items:center;gap:10px;height:52px}
+.countdown[hidden]{display:none}
+.cd-title{font-size:13px;line-height:1.3;color:#cfcfcf;max-width:4.6em}
+.cd-boxes{display:flex;gap:5px;height:100%}
+.cd{display:flex;align-items:center;gap:2px;height:52px;padding:0 10px;background:var(--card-d);border:1px solid var(--line-d);border-radius:12px;white-space:nowrap}
+.cd b{font-size:22px;line-height:1;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.cd span{font-size:13px;color:var(--sub-d)}
+
+/* ② 이런 분께 추천합니다 */
+.checks{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.checks li{background:var(--card-d);border:1px solid var(--line-d);border-radius:16px;padding:20px;font-size:17px;font-weight:600}
+.checks li::first-letter{color:var(--accent)}
+
+/* ③ 커리큘럼 */
+.timeline{list-style:none;padding:0;margin:0;border-top:2px solid var(--ink)}
+.timeline li{display:grid;grid-template-columns:80px minmax(0,1fr);gap:16px;padding:22px 0;border-bottom:1px solid var(--line)}
+.timeline .time{font-size:24px;font-weight:900;color:var(--accent);white-space:nowrap;line-height:1.25;letter-spacing:-.02em}
+.timeline h3{font-size:19px;line-height:1.4}
+.timeline p{color:var(--sub);margin-top:4px}
+.timeline li.rest .time,.timeline li.rest h3{color:#a3a3a3;font-weight:600}
+
+/* ④ 강점 · ⑥ 혜택 카드 (흰 바탕 위 검정 카드) */
+.cards{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.card{background:var(--black);color:#fff;border-radius:20px;padding:28px 24px;display:flex;flex-direction:column;gap:10px}
+.card .dot{width:28px;height:28px;border-radius:8px;background:var(--accent);margin-bottom:8px}
+.card h3{font-size:20px;line-height:1.35}
+.card p{color:var(--sub-d)}
+
+/* ⑤ 강사 소개 */
+.teacher{display:grid;gap:28px;align-items:center}
+.teacher .photo{background-image:url("teacher.jpg");aspect-ratio:4/5;max-width:360px;border:1px solid #2a2a2a}
+.t-name{font-size:30px;font-weight:900;letter-spacing:-.02em}
+.t-one{color:var(--accent);font-weight:700;margin-top:6px}
+.t-list{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px;color:#cfcfcf;border-top:1px solid var(--line-d);padding-top:20px}
+
+/* ⑦ 참가비 */
+.price-box{text-align:center;max-width:620px;margin:0 auto}
+.price-box .sec-title{margin-bottom:24px}
+.old{color:#8a8a8a;text-decoration:line-through;font-size:19px}
+.label{font-size:15px;font-weight:600;margin-right:8px;display:inline-block}
+.old .label{text-decoration:none}
+.now{font-size:clamp(48px,12vw,76px);font-weight:900;letter-spacing:-.03em;color:var(--accent);line-height:1.1;margin-top:6px;white-space:nowrap}
+.now .label{color:#fff;vertical-align:middle;letter-spacing:0}
+.incl{font-size:14px;color:#bdbdbd;margin:16px 0 30px}
+
+/* ⑧ 자주 묻는 질문 */
+.faq{border-top:2px solid var(--ink)}
+.qa{padding:24px 0;border-bottom:1px solid var(--line)}
+.qa .q{font-size:18px;font-weight:800}
+.qa .a{color:var(--sub);margin-top:8px}
+
+/* ⑨ 마지막 신청 유도 */
+.final{text-align:center;padding-top:96px;padding-bottom:96px}
+.final h2{font-size:clamp(34px,7.5vw,58px);line-height:1.12;font-weight:900;letter-spacing:-.03em;text-wrap:balance}
+.final p{color:#cfcfcf;margin:16px 0 32px;font-size:17px}
+
+/* 푸터 */
+.footer{background:var(--black);color:#8a8a8a;font-size:14px;padding:36px 20px;border-top:1px solid var(--line-d)}
+.footer p+p{margin-top:6px}
+
+/* 컴퓨터 화면 */
+@media (min-width:760px){
+  .band{padding:104px 32px}
+  .hero{padding:32px 32px 112px}
+  .hero-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px}
+  .hero .photo{aspect-ratio:5/6}
+  .checks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .timeline li{grid-template-columns:120px minmax(0,1fr)}
+  .teacher{grid-template-columns:340px minmax(0,1fr);gap:56px}
+  .header .wrap{padding:12px 32px}
+  .footer{padding:40px 32px}
+}
+</style>
+</head>
+<body>
+
+<!-- 고정 배경 사진 (rev.6 추가): 같은 폴더에 bg.jpg를 넣으면 보이고, 없으면 짙은 회색 바탕이 보입니다 -->
+<div class="bg-fixed" aria-hidden="true"></div>
+
+<!-- [헤더] 화면 맨 위 띠 -->
+<header class="header">
+  <div class="wrap">
+    <div class="logo">호서대학교 × 일잘러랩</div>
+    <a class="btn" href="#price">신청하기</a>
+  </div>
+</header>
+
+<main>
+
+<!-- ① 첫 화면 -->
+<section class="hero dark">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="badge">호서대학교 × 일잘러랩 AI 특강</p>
+      <h1>퇴근이 빨라지는 AI 업무 활용법</h1>
+      <p class="lead">매일 하던 일, AI에게 넘기는 3시간</p>
+      <ul class="info">
+        <li>📅 2026년 12월 12일(토) 오후 2시 ~ 5시</li>
+        <li>📍 호서대학교 강석규 교육관</li>
+        <li>👥 선착순 40명</li>
+      </ul>
+      <div class="cta-row">
+        <a class="btn light" href="#price">지금 신청하기 <span class="arrow">→</span></a>
+        <!-- 카운트다운 (rev.5 추가): 특강 시작 시간이 지나면 저절로 숨겨집니다 -->
+        <div class="countdown" id="countdown">
+          <p class="cd-title">특강 시작까지</p>
+          <div class="cd-boxes">
+            <div class="cd"><b id="cd-d">0</b><span>일</span></div>
+            <div class="cd"><b id="cd-h">00</b><span>시간</span></div>
+            <div class="cd"><b id="cd-m">00</b><span>분</span></div>
+            <div class="cd"><b id="cd-s">00</b><span>초</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <!-- 사진 자리: 같은 폴더에 main_hero.jpg를 넣으면 자동으로 보이고, 없으면 회색 박스가 보입니다 -->
+    <div class="photo" role="img" aria-label="첫 화면 사진"></div>
+  </div>
+</section>
+
+<!-- ② 이런 분께 추천합니다 -->
+<section class="band dark glow">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">이런 분께 추천합니다</h2></div>
+    <ul class="checks">
+      <li>✔ 매주 같은 보고서를 처음부터 쓰는 분</li>
+      <li>✔ AI를 써 보려다 뭘 물어야 할지 몰라 포기한 분</li>
+      <li>✔ 회의록 정리에 30분 이상 쓰는 분</li>
+      <li>✔ 팀에 AI 활용법을 전하고 싶은 팀장님</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ③ 커리큘럼 -->
+<section class="band">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">3시간, 이렇게 진행합니다</h2></div>
+    <ol class="timeline">
+      <li><span class="time">14:00</span><div><h3>AI에게 일 시키는 법</h3><p>요청문 기본 공식 배우기</p></div></li>
+      <li><span class="time">14:50</span><div><h3>실습 ① 주간보고 10분 만에 쓰기</h3><p>지난주 메모를 넣으면 보고서가 완성됩니다</p></div></li>
+      <li class="rest"><span class="time">15:40</span><div><h3>쉬는 시간</h3></div></li>
+      <li><span class="time">15:50</span><div><h3>실습 ② 회의록·메일 자동 정리</h3><p>녹음 내용을 회의록과 공유 메일로 바꿉니다</p></div></li>
+      <li><span class="time">16:40</span><div><h3>질의응답 + 템플릿 배포</h3></div></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ④ 강점 3가지 -->
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">처음이어도 괜찮은 이유</h2></div>
+    <div class="cards">
+      <div class="card"><span class="dot"></span><h3>노트북만 가져오세요</h3><p>이론보다 실습입니다. 강사와 함께 한 단계씩 따라 하면 됩니다.</p></div>
+      <div class="card"><span class="dot"></span><h3>내 업무로 바로 실습</h3><p>주간보고, 회의록, 엑셀 정리. 매일 하는 일 3가지를 직접 해 봅니다.</p></div>
+      <div class="card"><span class="dot"></span><h3>돌아가서도 바로 쓰기</h3><p>요청문 템플릿 30개와 1개월 질문방을 드립니다.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑤ 강사 소개 -->
+<section class="band dark glow">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">강사 소개</h2></div>
+    <div class="teacher">
+      <!-- 사진 자리: 같은 폴더에 teacher.jpg를 넣으면 자동으로 보이고, 없으면 회색 박스가 보입니다 -->
+      <div class="photo" role="img" aria-label="강사 사진"></div>
+      <div>
+        <p class="t-name">○○○ 강사</p>
+        <p class="t-one">일잘러랩 대표 · AI 업무 활용 교육 전문</p>
+        <ul class="t-list">
+          <li>· 기업 AI 업무 활용 교육 진행</li>
+          <li>· 직장인 대상 AI 실무 강의 운영</li>
+          <li>· 『퇴근이 빨라지는 AI』 강의 자료 제작</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑥ 참가 혜택 -->
+<section class="band">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">참가자 전원에게 드립니다</h2></div>
+    <div class="cards">
+      <div class="card"><span class="dot"></span><h3>요청문 템플릿 30개</h3><p>보고서, 회의록, 메일. 복사해서 바로 쓰는 문장 모음</p></div>
+      <div class="card"><span class="dot"></span><h3>실습 자료 PDF</h3><p>오늘 한 실습을 집에서 다시 따라 할 수 있는 자료</p></div>
+      <div class="card"><span class="dot"></span><h3>1개월 질문방</h3><p>회사에서 막히면 바로 물어보세요</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑦ 참가비 -->
+<section class="band dark glow" id="price">
+  <div class="wrap">
+    <div class="price-box">
+      <h2 class="sec-title">참가비</h2>
+      <p class="old"><span class="label">정가</span>49,000원</p>
+      <p class="now"><span class="label">특강가</span>39,000원</p>
+      <p class="incl">템플릿 30개 · 실습 자료 PDF · 1개월 질문방 포함</p>
+      <a class="btn" href="#price">지금 신청하기 <span class="arrow">→</span></a>
+    </div>
+  </div>
+</section>
+
+<!-- ⑧ 자주 묻는 질문 -->
+<section class="band">
+  <div class="wrap">
+    <div class="sec-head"><h2 class="sec-title">자주 묻는 질문</h2></div>
+    <div class="faq">
+      <div class="qa"><p class="q">Q. 노트북이 꼭 필요한가요?</p>
+        <p class="a">A. 네, 직접 따라 하는 실습이라 노트북을 꼭 가져와 주세요.<br>운영체제는 윈도우, 맥 모두 괜찮습니다.</p></div>
+      <div class="qa"><p class="q">Q. AI를 한 번도 안 써 봤는데 괜찮나요?</p>
+        <p class="a">A. 네, 괜찮습니다. 가입부터 첫 질문까지 강사와 함께 한 단계씩 따라 합니다.</p></div>
+      <div class="qa"><p class="q">Q. 주차되나요?</p>
+        <p class="a">A. 교내 주차장을 이용하실 수 있습니다.<br>자세한 안내는 신청 후 문자로 보내 드립니다.</p></div>
+      <div class="qa"><p class="q">Q. 환불 규정은 어떻게 되나요?</p>
+        <p class="a">A. 특강 3일 전까지는 전액 환불됩니다.<br>그 이후에는 환불이 어렵습니다.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- ⑨ 마지막 신청 유도 -->
+<section class="band dark glow final">
+  <div class="wrap">
+    <h2>다음 주부터, 퇴근이 빨라집니다</h2>
+    <p>자리가 차면 조기 마감됩니다.</p>
+    <a class="btn" href="#price">지금 신청하기 <span class="arrow">→</span></a>
+  </div>
+</section>
+
+</main>
+
+<!-- [푸터] 화면 맨 아래 -->
+<footer class="footer">
+  <div class="wrap">
+    <p>주최: 호서대학교 × 일잘러랩</p>
+    <p>문의: hello@example.com</p>
+    <p>안내: 강의 실습용 예제 페이지입니다.</p>
+    <p>© 2026 일잘러랩</p>
+  </div>
+</footer>
+
+<!-- 카운트다운 동작 (rev.5 추가) -->
+<script>
+{
+  // 특강 시작 시간: 2026년 12월 12일 오후 2시 (한국 시간)
+  const START = new Date('2026-12-12T14:00:00+09:00').getTime();
+  const box = document.getElementById('countdown');
+  const d = document.getElementById('cd-d'), h = document.getElementById('cd-h'),
+        m = document.getElementById('cd-m'), s = document.getElementById('cd-s');
+  const two = n => String(n).padStart(2, '0');
+  let timer = null;
+  const tick = () => {
+    const left = Math.floor((START - Date.now()) / 1000);
+    if (left <= 0) {            // 시작 시간이 지나면 카운트다운을 숨김
+      box.hidden = true;
+      if (timer) clearInterval(timer);
+      return false;
+    }
+    d.textContent = Math.floor(left / 86400);
+    h.textContent = two(Math.floor(left % 86400 / 3600));
+    m.textContent = two(Math.floor(left % 3600 / 60));
+    s.textContent = two(left % 60);
+    return true;
+  };
+  if (tick()) timer = setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>

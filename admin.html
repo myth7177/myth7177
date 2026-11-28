@@ -1,10 +1,11 @@
 <!DOCTYPE html>
+<!-- 2026-11-28 rev.2 — 맨 위에 [신청자] [회원] 탭 추가. 처음에는 [회원] 탭이 열림. 회원 탭: 총 회원 수, 번호·로그인 종류·닉네임·가입일·최근 로그인(최근 가입이 맨 위, 닉네임 없으면 "가입 중"). 보기만 함. [신청자] 탭은 rev.1 그대로 -->
 <!-- 2026-11-28 rev.1 — 관리자 페이지 처음 만듦: 비밀번호 잠금 화면, 신청자 목록(최근 신청이 맨 위, 총 신청 인원), 줄마다 [수정](팝업)·[삭제](확인 팝업). 비밀번호 확인은 모두 서버(_worker.js의 /api/admin)에서 함. 로그인은 탭을 닫을 때까지 유지 -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rev.1 AI 특강 관리자 페이지 — 처음 만듦</title>
+<title>rev.2 AI 특강 관리자 페이지 — 신청자·회원 탭</title>
 <style>
 /*
  VOICE   : 조용하고 단정한 업무 화면. 신청 페이지와 같은 색으로 한 식구처럼
@@ -63,6 +64,14 @@ input{width:100%;height:48px;padding:0 14px;border:1px solid #333;border-radius:
 .count{color:var(--sub-d);font-size:16px}
 .count b{color:var(--accent);font-size:clamp(40px,8vw,56px);font-weight:900;line-height:1;letter-spacing:-.03em;margin:0 4px;font-variant-numeric:tabular-nums}
 .list .msg{margin-bottom:16px}
+/* 탭 (rev.2 추가) */
+.tabs{display:flex;gap:6px;margin-bottom:28px;border-bottom:1px solid var(--line-d)}
+.tab{min-height:48px;padding:0 20px;border:0;border-bottom:3px solid transparent;margin-bottom:-1px;background:transparent;color:var(--sub-d);
+  font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+.tab:hover{color:#fff}
+.tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
+.tab:focus-visible{outline:3px solid #ffb19c;outline-offset:-3px}
+.pending{color:#7a7a7a;font-weight:600}
 .empty{background:var(--card-d);border:1px solid var(--line-d);border-radius:16px;padding:40px 20px;text-align:center;color:var(--sub-d)}
 
 /* 신청자 표 */
@@ -133,11 +142,19 @@ tbody tr:hover{background:#121212}
 <!-- ② 목록 화면: 비밀번호가 맞을 때만 보임 -->
 <section class="list" id="list" hidden>
   <div class="wrap">
+    <!-- 탭 (rev.2 추가): [신청자] [회원] -->
+    <div class="tabs" role="tablist" aria-label="관리 목록">
+      <button type="button" class="tab" role="tab" id="tab-applicants" aria-controls="panel-applicants" aria-selected="false">신청자</button>
+      <button type="button" class="tab" role="tab" id="tab-members" aria-controls="panel-members" aria-selected="true">회원</button>
+    </div>
+    <p class="msg" id="list-msg" role="alert"></p>
+
+    <!-- ②-1 신청자 탭: rev.1 목록 그대로 -->
+    <div id="panel-applicants" role="tabpanel" aria-labelledby="tab-applicants" hidden>
     <div class="top">
       <h1>신청자 관리</h1>
       <p class="count">총 신청 인원<b id="count">0</b>명</p>
     </div>
-    <p class="msg" id="list-msg" role="alert"></p>
     <p class="empty" id="empty" hidden>아직 신청자가 없습니다.</p>
     <table id="table" hidden>
       <thead>
@@ -145,6 +162,22 @@ tbody tr:hover{background:#121212}
       </thead>
       <tbody id="rows"></tbody>
     </table>
+    </div>
+
+    <!-- ②-2 회원 탭 (rev.2 추가): 보기만 함 -->
+    <div id="panel-members" role="tabpanel" aria-labelledby="tab-members">
+      <div class="top">
+        <h1>회원 관리</h1>
+        <p class="count">총 회원 수<b id="m-count">0</b>명</p>
+      </div>
+      <p class="empty" id="m-empty" hidden>아직 회원이 없습니다.</p>
+      <table id="m-table" hidden>
+        <thead>
+          <tr><th class="num">번호</th><th>로그인 종류</th><th>닉네임</th><th>가입일</th><th>최근 로그인</th></tr>
+        </thead>
+        <tbody id="m-rows"></tbody>
+      </table>
+    </div>
   </div>
 </section>
 
@@ -243,23 +276,70 @@ tbody tr:hover{background:#121212}
       </tr>`).join('');
   };
 
-  // 목록 불러오기. 성공하면 true
+  // 불러오기 실패 문구: 잠금 화면이면 잠금 화면에, 목록 화면이면 목록 위에
+  const failed = () => {
+    if ($('list').hidden) $('lock-msg').textContent = FAIL;
+    else $('list-msg').textContent = FAIL;
+    return false;
+  };
+  const showList = () => { $('list-msg').textContent = ''; $('lock').hidden = true; $('list').hidden = false; };
+
+  // 신청자 목록 불러오기. 성공하면 true
   const load = async () => {
     try {
       const { status, data } = await api('GET');
       if (status === 401) { lockOut(WRONG); return false; }
       if (status !== 200 || !data.ok) throw new Error();
       people = data.applicants;
-      $('list-msg').textContent = '';
-      $('lock').hidden = true; $('list').hidden = false;
+      showList();
       render();
       return true;
     } catch {
-      if ($('list').hidden) $('lock-msg').textContent = FAIL;
-      else $('list-msg').textContent = FAIL;
-      return false;
+      return failed();
     }
   };
+
+  // 회원 목록 그리기 (rev.2 추가)
+  const PROVIDER = { kakao: '카카오', naver: '네이버', google: '구글' };
+  const shortTime = t => esc(String(t || '').slice(0, 16));   // 초는 뺌
+  const renderMembers = list => {
+    $('m-count').textContent = list.length;
+    $('m-empty').hidden = list.length > 0;
+    $('m-table').hidden = list.length === 0;
+    $('m-rows').innerHTML = list.map(m => `
+      <tr>
+        <td class="num" data-l="번호">${esc(m.id)}</td>
+        <td data-l="로그인 종류">${esc(PROVIDER[m.provider] || m.provider)}</td>
+        <td class="name" data-l="닉네임">${m.nickname ? esc(m.nickname) : '<span class="pending">가입 중</span>'}</td>
+        <td class="time" data-l="가입일">${shortTime(m.joined_at)}</td>
+        <td class="time" data-l="최근 로그인">${shortTime(m.last_login_at)}</td>
+      </tr>`).join('');
+  };
+
+  // 회원 목록 불러오기 (rev.2 추가). 성공하면 true
+  const loadMembers = async () => {
+    try {
+      const { status, data } = await api('GET', '/members');
+      if (status === 401) { lockOut(WRONG); return false; }
+      if (status !== 200 || !data.ok) throw new Error();
+      showList();
+      renderMembers(data.members);
+      return true;
+    } catch {
+      return failed();
+    }
+  };
+
+  // 탭 고르기 (rev.2 추가): 고른 탭만 보이고, 그 탭 목록을 새로 불러옴
+  const selectTab = name => {
+    for (const t of ['applicants', 'members']) {
+      $('tab-' + t).setAttribute('aria-selected', String(t === name));
+      $('panel-' + t).hidden = t !== name;
+    }
+    return name === 'members' ? loadMembers() : load();
+  };
+  $('tab-applicants').addEventListener('click', () => selectTab('applicants'));
+  $('tab-members').addEventListener('click', () => selectTab('members'));
 
   // ① 잠금 화면 [확인]
   $('lock-form').addEventListener('submit', async e => {
@@ -268,7 +348,7 @@ tbody tr:hover{background:#121212}
     if (!v) { $('lock-msg').textContent = '비밀번호를 입력해 주세요.'; return; }
     $('lock-btn').disabled = true; $('lock-msg').textContent = '';
     pw = v;
-    if (await load()) store.set(pw);
+    if (await selectTab('members')) store.set(pw);   // 처음에는 [회원] 탭
     else if (!$('lock-msg').textContent) $('lock-msg').textContent = FAIL;
     $('lock-btn').disabled = false;
   });
@@ -341,7 +421,7 @@ tbody tr:hover{background:#121212}
   });
 
   // 처음 열 때: 이 탭에서 이미 로그인했으면 바로 목록, 아니면 잠금 화면
-  if (pw) load(); else $('pw').focus();
+  if (pw) selectTab('members'); else $('pw').focus();
 }
 </script>
 </body>

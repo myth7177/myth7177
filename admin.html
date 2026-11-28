@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<!-- 2026-11-28 rev.1 — 관리자 페이지 처음 만듦: 비밀번호 잠금 화면, 신청자 목록(최근 신청이 맨 위, 총 신청 인원), 줄마다 [수정](팝업)·[삭제](확인 팝업). 비밀번호 확인은 모두 서버(_worker.js의 /api/admin)에서 함. 로그인은 탭을 닫을 때까지 유지 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rev.1 AI 특강 관리자 페이지 — 처음 만듦</title>
+<style>
+/*
+ VOICE   : 조용하고 단정한 업무 화면. 신청 페이지와 같은 색으로 한 식구처럼
+ IDEA    : 신청 명부 — 검정 바탕 위 흰 표, 주황은 버튼과 숫자에만
+ PICTURE : 맨 위 큰 숫자 "총 신청 인원", 그 아래 명부 표
+ COLOUR  : 검정 #0a0a0a / 카드 #161616 / 흰 글씨 / 주황빨강 #ff4d24
+ TYPE    : 기기 기본 한글 글꼴(외부 글꼴 안 씀), 제목 굵게
+ LAYOUT  : 휴대폰은 한 사람씩 카드, 컴퓨터는 가로 표
+*/
+:root{
+  --black:#0a0a0a; --card-d:#161616; --line-d:#262626;
+  --accent:#ff4d24; --accent-d:#e83d16; --sub-d:#a8a8a8; --err:#ff8a70;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--black);color:#fff;
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+  word-break:keep-all;overflow-x:clip}
+h1,h2,p{margin:0}
+[hidden]{display:none !important}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+/* 버튼 */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 24px;border:0;border-radius:999px;
+  background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:16px;cursor:pointer;transition:background .2s}
+.btn:hover{background:var(--accent-d)}
+.btn.ghost{background:#262626;color:#fff}
+.btn.ghost:hover{background:#333}
+.btn.small{min-height:44px;padding:0 16px;font-size:15px}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn:focus-visible,input:focus-visible{outline:3px solid #ffb19c;outline-offset:2px}
+
+/* 헤더 */
+.header{border-bottom:1px solid var(--line-d)}
+.header .wrap{display:flex;align-items:center;min-height:60px}
+.logo{font-weight:800;white-space:nowrap}
+.logo span{color:var(--sub-d);font-weight:600;margin-left:6px}
+
+/* 입력칸 */
+.field label{display:block;font-size:15px;font-weight:700;margin-bottom:6px;color:#eaeaea}
+.field .req{color:var(--accent);margin-left:2px}
+.field .opt{color:var(--sub-d);font-weight:500;font-size:13px;margin-left:4px}
+input{width:100%;height:48px;padding:0 14px;border:1px solid #333;border-radius:12px;background:var(--black);color:#fff;font:inherit;font-size:16px}
+.msg{color:var(--err);font-size:15px;font-weight:600}
+.msg:empty{display:none}
+
+/* ① 잠금 화면 */
+.lock{min-height:calc(100vh - 61px);display:grid;place-items:center;padding:40px 20px}
+.lock form{width:min(400px,100%);background:var(--card-d);border:1px solid var(--line-d);border-radius:22px;padding:32px 24px;display:grid;gap:16px}
+.lock h1{font-size:24px;font-weight:900;letter-spacing:-.02em}
+.lock h1::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--accent);margin-right:8px;vertical-align:middle}
+
+/* ② 목록 화면 */
+.list{padding:32px 0 64px}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:24px}
+.top h1{font-size:clamp(26px,5vw,36px);font-weight:900;letter-spacing:-.02em}
+.count{color:var(--sub-d);font-size:16px}
+.count b{color:var(--accent);font-size:clamp(40px,8vw,56px);font-weight:900;line-height:1;letter-spacing:-.03em;margin:0 4px;font-variant-numeric:tabular-nums}
+.list .msg{margin-bottom:16px}
+.empty{background:var(--card-d);border:1px solid var(--line-d);border-radius:16px;padding:40px 20px;text-align:center;color:var(--sub-d)}
+
+/* 신청자 표 */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;color:var(--sub-d);font-weight:600;font-size:14px;padding:10px 12px;border-bottom:2px solid #3a3a3a;white-space:nowrap}
+td{padding:12px;border-bottom:1px solid var(--line-d);vertical-align:middle;overflow-wrap:anywhere}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.time{white-space:nowrap;color:#cfcfcf;font-variant-numeric:tabular-nums}
+td.name{font-weight:700}
+td.tools{white-space:nowrap;text-align:right}
+td.tools .btn+.btn{margin-left:6px}
+.btn.del{background:transparent;color:var(--err);border:1px solid #4a2a22}
+.btn.del:hover{background:#2a1510}
+tbody tr:hover{background:#121212}
+
+/* 휴대폰: 한 사람씩 카드 모양 */
+@media (max-width:900px){
+  thead{display:none}
+  table,tbody,tr,td{display:block}
+  tr{background:var(--card-d);border:1px solid var(--line-d);border-radius:16px;padding:12px 16px;margin-bottom:12px}
+  tbody tr:hover{background:var(--card-d)}
+  td{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;border:0;padding:5px 0;text-align:left}
+  td.num,td.tools{text-align:left}
+  td::before{content:attr(data-l);color:var(--sub-d);font-weight:500;font-size:14px}
+  td.tools{display:flex;gap:8px;padding-top:12px}
+  td.tools::before{display:none}
+  td.tools .btn{flex:1}
+  td.tools .btn+.btn{margin-left:0}
+}
+
+/* 팝업 (수정·삭제 확인) */
+.modal{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:1px solid var(--line-d);border-radius:22px;
+  background:var(--card-d);color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.modal::backdrop{background:rgba(0,0,0,.7)}
+.m-in{padding:28px 22px 24px;display:grid;gap:14px}
+.m-title{font-size:22px;font-weight:900;letter-spacing:-.02em}
+.m-sub{color:var(--sub-d)}
+.m-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}
+
+@media (min-width:760px){
+  .wrap{padding:0 32px}
+  .list{padding:48px 0 80px}
+}
+</style>
+</head>
+<body>
+
+<!-- [헤더] 화면 맨 위 띠 -->
+<header class="header">
+  <div class="wrap"><div class="logo">호서대학교 × 일잘러랩<span>관리자</span></div></div>
+</header>
+
+<main>
+
+<!-- ① 잠금 화면: 처음에는 비밀번호 입력칸만 보임 -->
+<section class="lock" id="lock">
+  <form id="lock-form" novalidate>
+    <h1>관리자 로그인</h1>
+    <div class="field">
+      <label for="pw">관리자 비밀번호</label>
+      <input id="pw" type="password" autocomplete="current-password" required>
+    </div>
+    <p class="msg" id="lock-msg" role="alert"></p>
+    <button type="submit" class="btn" id="lock-btn">확인</button>
+  </form>
+</section>
+
+<!-- ② 목록 화면: 비밀번호가 맞을 때만 보임 -->
+<section class="list" id="list" hidden>
+  <div class="wrap">
+    <div class="top">
+      <h1>신청자 관리</h1>
+      <p class="count">총 신청 인원<b id="count">0</b>명</p>
+    </div>
+    <p class="msg" id="list-msg" role="alert"></p>
+    <p class="empty" id="empty" hidden>아직 신청자가 없습니다.</p>
+    <table id="table" hidden>
+      <thead>
+        <tr><th class="num">신청 번호</th><th>신청 시간</th><th>이름</th><th>연락처</th><th>이메일</th><th>소속</th><th>직위</th><th><span hidden>관리</span></th></tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<!-- ③ 수정 팝업 -->
+<dialog class="modal" id="edit" aria-labelledby="edit-title">
+  <form class="m-in" id="edit-form" novalidate>
+    <h2 class="m-title" id="edit-title">신청 정보 수정</h2>
+    <p class="m-sub" id="edit-sub"></p>
+    <div class="field"><label for="e-name">이름<span class="req">*</span></label>
+      <input id="e-name" name="name" type="text" maxlength="50" required></div>
+    <div class="field"><label for="e-org">소속<span class="opt">(선택)</span></label>
+      <input id="e-org" name="org" type="text" maxlength="100"></div>
+    <div class="field"><label for="e-position">직위<span class="opt">(선택)</span></label>
+      <input id="e-position" name="position" type="text" maxlength="50"></div>
+    <div class="field"><label for="e-phone">연락처<span class="req">*</span></label>
+      <input id="e-phone" name="phone" type="tel" inputmode="tel" maxlength="30" required></div>
+    <div class="field"><label for="e-email">이메일<span class="req">*</span></label>
+      <input id="e-email" name="email" type="email" maxlength="100" required></div>
+    <p class="msg" id="edit-msg" role="alert"></p>
+    <div class="m-btns">
+      <button type="button" class="btn ghost" id="edit-cancel">취소</button>
+      <button type="submit" class="btn" id="edit-save">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ④ 삭제 확인 팝업 -->
+<dialog class="modal" id="del" aria-labelledby="del-title">
+  <div class="m-in">
+    <h2 class="m-title" id="del-title">정말 삭제할까요?</h2>
+    <p class="m-sub" id="del-sub"></p>
+    <p class="msg" id="del-msg" role="alert"></p>
+    <div class="m-btns">
+      <button type="button" class="btn ghost" id="del-cancel">취소</button>
+      <button type="button" class="btn" id="del-ok">삭제</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- 관리자 페이지 동작: 로그인, 목록 불러오기, 수정·삭제 요청 -->
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const FAIL = '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.';
+  const WRONG = '비밀번호가 맞지 않습니다';
+  const KEY = 'adminPw';
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // 로그인 기억: 이 탭을 닫으면 지워짐 (sessionStorage)
+  const store = {
+    get() { try { return sessionStorage.getItem(KEY) || ''; } catch { return ''; } },
+    set(v) { try { sessionStorage.setItem(KEY, v); } catch {} },
+    clear() { try { sessionStorage.removeItem(KEY); } catch {} },
+  };
+  let pw = store.get();
+  let people = [];
+
+  // 서버에 요청: 매번 비밀번호를 함께 보냄 (서버가 확인)
+  const api = async (method, query = '', body) => {
+    const res = await fetch('/api/admin' + query, {
+      method,
+      headers: { 'X-Admin-Password': pw, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => ({}));
+    return { status: res.status, data };
+  };
+
+  // 비밀번호가 틀렸거나 바뀌었으면 잠금 화면으로 돌아감
+  const lockOut = msg => {
+    pw = ''; store.clear();
+    $('edit').open && $('edit').close();
+    $('del').open && $('del').close();
+    $('list').hidden = true; $('lock').hidden = false;
+    $('lock-msg').textContent = msg || '';
+    $('pw').value = ''; $('pw').focus();
+  };
+
+  // ② 목록 그리기
+  const render = () => {
+    $('count').textContent = people.length;
+    $('empty').hidden = people.length > 0;
+    $('table').hidden = people.length === 0;
+    $('rows').innerHTML = people.map(p => `
+      <tr>
+        <td class="num" data-l="신청 번호">${esc(p.id)}</td>
+        <td class="time" data-l="신청 시간">${esc(p.created_at)}</td>
+        <td class="name" data-l="이름">${esc(p.name)}</td>
+        <td data-l="연락처">${esc(p.phone)}</td>
+        <td data-l="이메일">${esc(p.email)}</td>
+        <td data-l="소속">${esc(p.org || '-')}</td>
+        <td data-l="직위">${esc(p.position || '-')}</td>
+        <td class="tools"><button type="button" class="btn ghost small" data-edit="${esc(p.id)}">수정</button><button type="button" class="btn del small" data-del="${esc(p.id)}">삭제</button></td>
+      </tr>`).join('');
+  };
+
+  // 목록 불러오기. 성공하면 true
+  const load = async () => {
+    try {
+      const { status, data } = await api('GET');
+      if (status === 401) { lockOut(WRONG); return false; }
+      if (status !== 200 || !data.ok) throw new Error();
+      people = data.applicants;
+      $('list-msg').textContent = '';
+      $('lock').hidden = true; $('list').hidden = false;
+      render();
+      return true;
+    } catch {
+      if ($('list').hidden) $('lock-msg').textContent = FAIL;
+      else $('list-msg').textContent = FAIL;
+      return false;
+    }
+  };
+
+  // ① 잠금 화면 [확인]
+  $('lock-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    const v = $('pw').value;
+    if (!v) { $('lock-msg').textContent = '비밀번호를 입력해 주세요.'; return; }
+    $('lock-btn').disabled = true; $('lock-msg').textContent = '';
+    pw = v;
+    if (await load()) store.set(pw);
+    else if (!$('lock-msg').textContent) $('lock-msg').textContent = FAIL;
+    $('lock-btn').disabled = false;
+  });
+
+  // 표 안의 [수정]·[삭제] 버튼
+  let current = null;
+  $('rows').addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const id = Number(b.dataset.edit || b.dataset.del);
+    current = people.find(p => p.id === id);
+    if (!current) return;
+    if (b.dataset.edit) openEdit(); else openDel();
+  });
+
+  // ③ 수정 팝업
+  const form = $('edit-form');
+  const openEdit = () => {
+    $('edit-sub').textContent = `신청 번호 ${current.id} · ${current.created_at}`;
+    for (const k of ['name','org','position','phone','email']) form.elements[k].value = current[k] || '';
+    $('edit-msg').textContent = '';
+    $('edit').showModal();
+    form.elements.name.focus();
+  };
+  $('edit-cancel').addEventListener('click', () => $('edit').close());
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(['name','org','position','phone','email'].map(k => [k, form.elements[k].value.trim()]));
+    const labels = { name:'이름', phone:'연락처', email:'이메일' };
+    for (const k of ['name','phone','email']) {
+      if (!data[k]) { $('edit-msg').textContent = labels[k] + '을(를) 입력해 주세요.'; form.elements[k].focus(); return; }
+    }
+    if (!form.elements.email.checkValidity()) { $('edit-msg').textContent = '이메일 형식을 확인해 주세요.'; form.elements.email.focus(); return; }
+    $('edit-save').disabled = true;
+    try {
+      const { status, data: out } = await api('PUT', '?id=' + current.id, data);
+      if (status === 401) return lockOut(WRONG);
+      if (status === 409) { $('edit-msg').textContent = '이미 다른 신청자가 쓰는 이메일입니다.'; form.elements.email.focus(); return; }
+      if (status !== 200 || !out.ok) throw new Error();
+      $('edit').close();
+      await load();
+    } catch {
+      $('edit-msg').textContent = FAIL;
+    } finally {
+      $('edit-save').disabled = false;
+    }
+  });
+
+  // ④ 삭제 확인 팝업
+  const openDel = () => {
+    $('del-sub').textContent = `신청 번호 ${current.id} · ${current.name} · ${current.email}`;
+    $('del-msg').textContent = '';
+    $('del').showModal();
+    $('del-cancel').focus();
+  };
+  $('del-cancel').addEventListener('click', () => $('del').close());
+  $('del-ok').addEventListener('click', async () => {
+    $('del-ok').disabled = true;
+    try {
+      const { status, data } = await api('DELETE', '?id=' + current.id);
+      if (status === 401) return lockOut(WRONG);
+      if (status !== 200 && status !== 404) throw new Error();  // 404 = 이미 지워진 신청
+      $('del').close();
+      await load();
+    } catch {
+      $('del-msg').textContent = FAIL;
+    } finally {
+      $('del-ok').disabled = false;
+    }
+  });
+
+  // 처음 열 때: 이 탭에서 이미 로그인했으면 바로 목록, 아니면 잠금 화면
+  if (pw) load(); else $('pw').focus();
+}
+</script>
+</body>
+</html>

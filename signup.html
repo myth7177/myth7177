@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<!-- 2026-11-28 rev.1 — 회원가입 화면 처음 만듦: 제목 "회원가입", [카카오로 가입하기]. 이미 가입한 사람은 "이미 가입된 회원입니다" 후 로그인 처리해 홈으로 -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>rev.1 회원가입 화면 — 처음 만듦</title>
+<style>
+/*
+ VOICE   : 짧고 분명하게. 버튼 하나만 누르면 되는 화면
+ IDEA    : 신청 페이지(layout_03)와 같은 검은 밤 위의 주황 불빛
+ PICTURE : 가운데 카드 하나, 그 안에 큰 제목과 버튼
+ COLOUR  : 검정 #0a0a0a / 카드 #161616 / 흰 글씨 / 주황빨강 #ff4d24 / 카카오 버튼만 카카오 노랑 #fee500
+ TYPE    : 기기 기본 한글 글꼴(외부 글꼴 안 씀), 제목 아주 굵게
+ LAYOUT  : 휴대폰·컴퓨터 모두 가운데 한 줄 카드
+*/
+:root{--black:#0a0a0a;--card-d:#161616;--line-d:#262626;--accent:#ff4d24;--accent-d:#e83d16;--sub-d:#a8a8a8;--err:#ff8a70}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;display:flex;flex-direction:column;background:var(--black);color:#fff;
+  font:16px/1.6 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","맑은 고딕","Noto Sans KR",sans-serif;
+  word-break:keep-all;overflow-x:clip}
+h1,p{margin:0}
+[hidden]{display:none !important}
+
+/* 헤더 */
+.header{border-bottom:1px solid var(--line-d)}
+.header .wrap{max-width:1120px;margin:0 auto;padding:0 20px;min-height:60px;display:flex;align-items:center}
+.logo{color:#fff;font-weight:800;text-decoration:none;white-space:nowrap}
+
+/* 가운데 카드 */
+main{flex:1;display:grid;place-items:center;padding:40px 20px;position:relative;overflow:hidden}
+main::before{content:"";position:absolute;left:-10%;right:-10%;top:-140px;height:280px;pointer-events:none;
+  background:radial-gradient(ellipse at center,rgba(255,77,36,.4),rgba(255,77,36,0) 70%)}
+.card{position:relative;width:min(420px,100%);background:var(--card-d);border:1px solid var(--line-d);border-radius:22px;
+  padding:36px 24px 28px;display:grid;gap:18px}
+.card h1{font-size:clamp(26px,6vw,32px);line-height:1.2;font-weight:900;letter-spacing:-.02em;text-wrap:balance}
+.sub{color:var(--sub-d)}
+
+/* 버튼 */
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:0 20px;border:0;border-radius:14px;
+  font:inherit;font-weight:700;font-size:17px;text-decoration:none;cursor:pointer;transition:background .2s}
+.btn:focus-visible,input:focus-visible{outline:3px solid #ffb19c;outline-offset:2px}
+.btn.kakao{background:#fee500;color:rgba(0,0,0,.85)}
+.btn.kakao:hover{background:#f2d900}
+.btn.main{background:var(--accent);color:#fff}
+.btn.main:hover{background:var(--accent-d)}
+.btn:disabled{opacity:.6;cursor:wait}
+.providers{display:grid;gap:10px}
+
+/* 입력칸 */
+label{display:block;font-size:15px;font-weight:700;margin-bottom:6px;color:#eaeaea}
+input{width:100%;height:50px;padding:0 14px;border:1px solid #333;border-radius:12px;background:var(--black);color:#fff;font:inherit;font-size:16px}
+.hint{color:var(--sub-d);font-size:14px;margin-top:6px}
+
+/* 안내 문구 */
+.msg{font-size:15px;font-weight:700;padding:12px 14px;border-radius:12px;background:#1f1f1f;border:1px solid #333}
+.msg.err{color:var(--err);border-color:#4a2a22;background:#1d1210}
+.msg:empty{display:none}
+.link{color:#fff;font-weight:700}
+</style>
+</head>
+<body>
+
+<!-- [헤더] 화면 맨 위 띠: 로고를 누르면 홈으로 -->
+<header class="header">
+  <div class="wrap"><a class="logo" href="/">호서대학교 × 일잘러랩</a></div>
+</header>
+
+<main>
+<!-- ① 회원가입 카드 -->
+<section class="card" aria-labelledby="t">
+  <h1 id="t">회원가입</h1>
+  <p class="msg" id="msg" role="status"></p>
+  <!-- 가입 버튼 묶음: 나중에 네이버·구글 버튼을 이 안, 카카오 버튼 아래에 추가 -->
+  <div class="providers">
+    <a class="btn kakao" href="/api/kakao/login?mode=signup">카카오로 가입하기</a>
+  </div>
+</section>
+</main>
+
+<!-- 결과 보여 주기: 서버가 돌려보낸 결과(#r=...)를 읽어 안내 -->
+<script>
+{
+  const KEY = 'memberNickname';   // 브라우저에 기억하는 닉네임 이름표
+  const remember = n => { try { localStorage.setItem(KEY, n); } catch {} };
+  // 서버가 주소 # 뒤에 붙여 보낸 결과를 읽고, 주소에서는 지움
+  const r = new URLSearchParams(location.hash.slice(1));
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  const msg = document.getElementById('msg');
+  const show = (text, isErr) => { msg.textContent = text; msg.classList.toggle('err', !!isErr); };
+  if (r.get('r') === 'already' && r.get('nick')) {
+    remember(r.get('nick'));
+    show('이미 가입된 회원입니다');
+    setTimeout(() => location.replace('/'), 2000);
+  } else if (r.get('r') === 'error') {
+    show('카카오 로그인에 실패했습니다. 다시 시도해 주세요.', true);
+  }
+}
+</script>
+</body>
+</html>

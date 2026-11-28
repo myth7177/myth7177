@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- 2026-11-28 rev.14 — 사진 경로를 images 폴더로 바꿈 (images/bg.jpg, images/main_hero.jpg, images/teacher.jpg). 다른 곳은 그대로 -->
 <!-- 2026-11-28 rev.13 — 헤더 메뉴만 고침: [가입]은 signup.html, [로그인]은 login.html로 이동. 로그인했으면(브라우저에 닉네임이 기억돼 있으면) [가입][로그인] 대신 "○○님" + [로그아웃]. [로그아웃]은 기억한 닉네임만 지움 -->
 <!-- 2026-11-28 rev.12 — 헤더 오른쪽 위 [로그인] 왼쪽에 [가입] 버튼 추가(흰 테두리 버튼, 누르면 아무 일 없음). 좁은 휴대폰에서도 로고·버튼 2개가 한 줄에 들어가게 버튼을 조금 줄임 -->
 <!-- 2026-11-28 rev.11 — ① 헤더 오른쪽 버튼을 연두색 [로그인]으로 바꿈(누르면 아무 일 없음). ② ①·⑦·⑨의 [지금 신청하기]를 누르면 신청 팝업이 열림(이름·연락처·이메일 필수, 소속·직위 선택). 팝업의 [신청하기]를 누르면 D1 applicants 표에 저장(_worker.js가 처리)하고, 같은 팝업에 "신청이 완료되었습니다"와 신청 정보, [창 닫기] 버튼을 보여 줌. ③ rev.10의 완료 알림(토스트)은 지움 -->
@@ -16,7 +17,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rev.13 AI 특강 신청 페이지 — 카카오 가입·로그인 메뉴</title>
+<title>rev.14 AI 특강 신청 페이지 — 사진 경로 images 폴더로</title>
 <style>
 /*
  VOICE   : 힘 있고 자신감 있게. "퇴근이 빨라진다"를 크게 외침
@@ -45,7 +46,7 @@ a{color:inherit}
 
 /* 고정 배경 사진 (rev.6 추가): 화면 뒤에 붙어 있어서 스크롤해도 움직이지 않음. 아이폰에서도 고정됨 */
 body{background:var(--black)}
-.bg-fixed{position:fixed;inset:0;z-index:-1;background:#2a2a2a url("bg.jpg") center/cover no-repeat}
+.bg-fixed{position:fixed;inset:0;z-index:-1;background:#2a2a2a url("images/bg.jpg") center/cover no-repeat}
 .glow{overflow:hidden}
 .glow::before{content:"";position:absolute;left:-10%;right:-10%;top:-140px;height:280px;pointer-events:none;
   background:radial-gradient(ellipse at center,rgba(255,77,36,.45),rgba(255,77,36,0) 70%)}
@@ -79,7 +80,7 @@ body{background:var(--black)}
 .info li{font-size:16px;color:#eaeaea}
 .photo{background:#d6d6d6 center/cover no-repeat;border-radius:22px;display:flex;align-items:center;justify-content:center;
   color:#666;font-size:15px;width:100%}
-.hero .photo{background-image:url("main_hero.jpg");aspect-ratio:4/3;border:1px solid #2a2a2a}
+.hero .photo{background-image:url("images/main_hero.jpg");aspect-ratio:4/3;border:1px solid #2a2a2a}
 
 /* ① 첫 화면 — 버튼 + 카운트다운 줄 (rev.5 추가) */
 .cta-row{display:flex;flex-wrap:wrap;align-items:center;gap:18px 24px}
@@ -114,7 +115,7 @@ body{background:var(--black)}
 
 /* ⑤ 강사 소개 */
 .teacher{display:grid;gap:28px;align-items:center}
-.teacher .photo{background-image:url("teacher.jpg");aspect-ratio:4/5;max-width:360px;border:1px solid #2a2a2a}
+.teacher .photo{background-image:url("images/teacher.jpg");aspect-ratio:4/5;max-width:360px;border:1px solid #2a2a2a}
 .t-name{font-size:30px;font-weight:900;letter-spacing:-.02em}
 .t-one{color:var(--accent);font-weight:700;margin-top:6px}
 .t-list{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px;color:#cfcfcf;border-top:1px solid var(--line-d);padding-top:20px}
@@ -210,7 +211,7 @@ button.btn{border:0;font-family:inherit;cursor:pointer}
 </head>
 <body>
 
-<!-- 고정 배경 사진 (rev.6 추가): 같은 폴더에 bg.jpg를 넣으면 보이고, 없으면 짙은 회색 바탕이 보입니다 -->
+<!-- 고정 배경 사진 (rev.6 추가): images 폴더에 bg.jpg를 넣으면 보이고, 없으면 짙은 회색 바탕이 보입니다 -->
 <div class="bg-fixed" aria-hidden="true"></div>
 
 <!-- [헤더] 화면 맨 위 띠 -->
@@ -258,7 +259,7 @@ button.btn{border:0;font-family:inherit;cursor:pointer}
         </div>
       </div>
     </div>
-    <!-- 사진 자리: 같은 폴더에 main_hero.jpg를 넣으면 자동으로 보이고, 없으면 회색 박스가 보입니다 -->
+    <!-- 사진 자리: images 폴더에 main_hero.jpg를 넣으면 자동으로 보이고, 없으면 회색 박스가 보입니다 -->
     <div class="photo" role="img" aria-label="첫 화면 사진"></div>
   </div>
 </section>
@@ -307,7 +308,7 @@ button.btn{border:0;font-family:inherit;cursor:pointer}
   <div class="wrap">
     <div class="sec-head"><h2 class="sec-title">강사 소개</h2></div>
     <div class="teacher">
-      <!-- 사진 자리: 같은 폴더에 teacher.jpg를 넣으면 자동으로 보이고, 없으면 회색 박스가 보입니다 -->
+      <!-- 사진 자리: images 폴더에 teacher.jpg를 넣으면 자동으로 보이고, 없으면 회색 박스가 보입니다 -->
       <div class="photo" role="img" aria-label="강사 사진"></div>
       <div>
         <p class="t-name">○○○ 강사</p>

@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- 2026-11-28 rev.12 — 헤더 오른쪽 위 [로그인] 왼쪽에 [가입] 버튼 추가(흰 테두리 버튼, 누르면 아무 일 없음). 좁은 휴대폰에서도 로고·버튼 2개가 한 줄에 들어가게 버튼을 조금 줄임 -->
 <!-- 2026-11-28 rev.11 — ① 헤더 오른쪽 버튼을 연두색 [로그인]으로 바꿈(누르면 아무 일 없음). ② ①·⑦·⑨의 [지금 신청하기]를 누르면 신청 팝업이 열림(이름·연락처·이메일 필수, 소속·직위 선택). 팝업의 [신청하기]를 누르면 D1 applicants 표에 저장(_worker.js가 처리)하고, 같은 팝업에 "신청이 완료되었습니다"와 신청 정보, [창 닫기] 버튼을 보여 줌. ③ rev.10의 완료 알림(토스트)은 지움 -->
 <!-- 2026-11-21 rev.10 — 헤더 [신청하기]와 ① 첫 화면 [지금 신청하기]를 누르면 화면 아래 가운데에 "신청이 완료되었습니다!" 알림(토스트)이 3초 동안 떴다가 사라짐. 누르면 지금처럼 ⑦ 참가비로도 내려감. ⑦·⑨ 버튼은 그대로 -->
 <!-- 2026-11-21 rev.9 — 카운트다운을 [지금 신청하기] 버튼 오른쪽에 같은 높이(52px)로 나란히 둠. 숫자·단위 한 줄, "특강 시작까지"는 상자 왼쪽. 휴대폰처럼 좁은 화면에서는 버튼 아래 줄로 내려감 -->
@@ -14,7 +15,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>rev.11 AI 특강 신청 페이지 — 신청 팝업·DB 저장, 로그인 버튼</title>
+<title>rev.12 AI 특강 신청 페이지 — 헤더 가입·로그인 버튼</title>
 <style>
 /*
  VOICE   : 힘 있고 자신감 있게. "퇴근이 빨라진다"를 크게 외침
@@ -143,6 +144,15 @@ button.btn{border:0;font-family:inherit;cursor:pointer}
 .btn.login{background:#b6f23a;color:#0a0a0a}
 .btn.login:hover{background:#a3dc2c}
 
+/* 헤더 [가입]·[로그인] 버튼 묶음 (rev.12 추가): [가입]은 흰 테두리 버튼, 누르면 아무 일 없음 */
+.h-btns{display:flex;align-items:center;gap:8px;flex:none}
+.btn.join{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75)}
+.btn.join:hover{background:rgba(255,255,255,.12)}
+@media (max-width:400px){
+  .logo{font-size:15px}
+  .header .btn{padding:0 14px;font-size:14px}
+}
+
 /* 신청 팝업 (rev.11 추가): 페이지 위에 뜨는 상자 */
 .modal{width:min(480px,calc(100% - 32px));max-height:calc(100% - 32px);padding:0;border:1px solid var(--line-d);border-radius:22px;
   background:var(--card-d);color:#fff;box-shadow:0 24px 60px rgba(0,0,0,.55)}
@@ -199,8 +209,11 @@ button.btn{border:0;font-family:inherit;cursor:pointer}
 <header class="header">
   <div class="wrap">
     <div class="logo">호서대학교 × 일잘러랩</div>
-    <!-- [로그인] 버튼 (rev.11): 모양만 있고 누르면 아무 일 없음 -->
-    <button type="button" class="btn login">로그인</button>
+    <!-- [가입]·[로그인] 버튼 (rev.12): 모양만 있고 누르면 아무 일 없음 -->
+    <div class="h-btns">
+      <button type="button" class="btn join">가입</button>
+      <button type="button" class="btn login">로그인</button>
+    </div>
   </div>
 </header>
 

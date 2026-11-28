@@ -1,9 +1,11 @@
+// 2026-11-28 rev.4 — 관리자 회원 목록(/api/admin/members, GET) 추가: 비밀번호가 맞을 때만 members 표를 최근 가입 순으로 돌려줌. 보기만 함
 // 2026-11-28 rev.3 — 카카오 가입·로그인 추가: /api/kakao/login(카카오로 보내기), /api/kakao/callback(돌아온 손님 받기), /api/nickname(닉네임 저장). members 표 사용. 카카오 키는 Secret KAKAO_REST_API_KEY, KAKAO_CLIENT_SECRET에서만 읽음
 // 2026-11-28 rev.2 — 관리자 API(/api/admin) 추가: 신청자 목록 보기(GET)·수정(PUT)·삭제(DELETE). 매번 서버에서 비밀번호를 Cloudflare Secret ADMIN_PASSWORD와 비교
 // 2026-11-28 rev.1 — 특강 신청 저장 담당 파일 처음 만듦
 // 하는 일
 //   /api/apply (POST)  : 신청 팝업에서 보낸 내용을 D1 applicants 표에 저장하고, 저장된 정보를 돌려줌
 //   /api/admin         : 관리자 페이지(admin.html)용. 비밀번호가 맞을 때만 목록·수정·삭제
+//   /api/admin/members : 관리자 페이지 [회원] 탭용. 비밀번호가 맞을 때만 회원 목록 (보기만)
 //   /api/kakao/login   : [카카오로 가입하기]·[카카오로 로그인]을 누르면 카카오 본인 확인 화면으로 보냄
 //   /api/kakao/callback: 카카오에서 돌아온 손님을 받아 가입·로그인 처리 후 알맞은 화면으로 보냄
 //   /api/nickname      : 처음 가입한 사람의 닉네임 저장 (일회용 입장권이 맞고 10분 안일 때만)
@@ -81,14 +83,38 @@ async function samePassword(given, secret) {
   return diff === 0;
 }
 
-// ───────── 관리자 API (/api/admin) ─────────
-async function admin(request, env, url) {
+// 관리자 확인: 통과하면 null, 막히면 막는 답을 돌려줌
+async function checkAdmin(request, env) {
   // Secret이 설정되지 않았으면 모든 요청을 막음
   if (!env.ADMIN_PASSWORD) return json({ ok: false, error: 'no_secret' }, 500);
   const given = request.headers.get('X-Admin-Password') || '';
   if (!given || !(await samePassword(given, env.ADMIN_PASSWORD))) {
     return json({ ok: false, error: 'wrong_password' }, 401);
   }
+  return null;
+}
+
+// ───────── 관리자 회원 목록 (/api/admin/members) ─────────
+async function adminMembers(request, env) {
+  const blocked = await checkAdmin(request, env);
+  if (blocked) return blocked;
+  if (request.method !== 'GET') return json({ ok: false, error: 'method' }, 405);
+  try {
+    // 최근 가입한 사람이 맨 위. 입장권 같은 비밀 값은 보내지 않음
+    const { results } = await env.DB.prepare(
+      `SELECT id, provider, nickname, joined_at, last_login_at
+       FROM members ORDER BY id DESC`
+    ).all();
+    return json({ ok: true, count: results.length, members: results });
+  } catch {
+    return json({ ok: false, error: 'server' }, 500);
+  }
+}
+
+// ───────── 관리자 API (/api/admin) ─────────
+async function admin(request, env, url) {
+  const blocked = await checkAdmin(request, env);
+  if (blocked) return blocked;
 
   try {
     // 목록 보기: 최근 신청이 맨 위
@@ -318,6 +344,7 @@ export default {
     if (url.pathname === '/api/admin') {
       return admin(request, env, url);
     }
+    if (url.pathname === '/api/admin/members') return adminMembers(request, env);
     if (url.pathname === '/api/kakao/login') return kakaoLogin(env, url);
     if (url.pathname === '/api/kakao/callback') return kakaoCallback(request, env, url);
     if (url.pathname === '/api/nickname') {

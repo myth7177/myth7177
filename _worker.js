@@ -1,5 +1,5 @@
 // 2026-11-28 rev.2 — 관리자 API(/api/admin) 추가: 신청자 목록 보기(GET)·수정(PUT)·삭제(DELETE). 매번 서버에서 비밀번호를 Cloudflare Secret ADMIN_PASSWORD와 비교
-// 2026-11-28 rev.1 — 특강 신청 저장 담당 파일 처음 만듦
+// 2026-11-28 rev.1 — 특강 신청 저장 담당 파일 처음 만듦 
 // 하는 일
 //   /api/apply (POST)  : 신청 팝업에서 보낸 내용을 D1 applicants 표에 저장하고, 저장된 정보를 돌려줌
 //   /api/admin         : 관리자 페이지(admin.html)용. 비밀번호가 맞을 때만 목록·수정·삭제
